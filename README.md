@@ -2,8 +2,9 @@
 
 Plataforma B2B de compras corporativas com um agente de IA que interpreta solicitações, consulta fornecedores e políticas internas, compara cotações com cálculos determinísticos e prepara ordens de compra, **sempre com aprovação humana antes de qualquer operação sensível**.
 
-> **Status do projeto: Etapa 1 concluída (planejamento e arquitetura). O código ainda não foi implementado.**
-> Este README descreve o que o sistema **será**. Cada funcionalidade só será marcada como pronta depois de testada. Veja o [roadmap](#roadmap).
+> **Status do projeto: Etapa 1 (planejamento) concluída. Etapa 2 (fundação) escrita, em verificação pelo CI.**
+> Hoje existe: API FastAPI com login JWT, papéis e isolamento por empresa, migration inicial, testes, Docker e um frontend base.
+> Todo o resto descrito abaixo é o que o sistema **será**. Cada funcionalidade só é marcada como pronta depois de testada. Veja o [roadmap](#roadmap).
 
 > Todos os fornecedores, produtos e preços usados nas demonstrações serão **fictícios** e identificados como tais.
 
@@ -77,17 +78,47 @@ O projeto roda **sem chave de API**. O `MockProvider` devolve respostas determin
 
 ## Como rodar
 
-Ainda não disponível. Será documentado na Etapa 2 (Fundação). Meta da primeira entrega:
+Requisitos: Docker (com Compose) e, para o frontend, Node 22+.
 
 ```bash
-docker compose up      # API + banco
+# 1. Configuração
+cp .env.example .env
+#    edite o .env: defina POSTGRES_PASSWORD e JWT_SECRET (mínimo 32 caracteres)
+
+# 2. API + banco (aplica as migrations ao subir)
+docker compose up --build
 curl localhost:8000/health
+
+# 3. Em outro terminal: dados de demonstração FICTÍCIOS
+docker compose exec api python -m seeds.seed_demo
+
+# 4. Login de demonstração
+curl -X POST localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@alfa.demo","password":"demo-senha-123"}'
+
+# 5. Frontend (desenvolvimento)
+cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
+
+Documentação interativa da API: `http://localhost:8000/docs`.
+
+As senhas `demo-senha-123` existem só nos dados de demonstração. Não use em produção.
+
+## Como testar
+
+```bash
+make test            # backend (ruff + pytest) e frontend (typecheck + build)
+make test-backend
+make test-frontend
+```
+
+O que os testes do backend cobrem hoje: hash de senha e JWT (incluindo token expirado, adulterado, `alg=none` e sem expiração), login, rotas protegidas, papéis (RBAC) e **isolamento entre empresas**.
 
 ## Roadmap
 
 - [x] **Etapa 1:** Planejamento, arquitetura e modelo de dados
-- [ ] **Etapa 2:** Fundação (Docker, FastAPI, banco, migrations, autenticação)
+- [ ] **Etapa 2:** Fundação (Docker, FastAPI, banco, migrations, autenticação). Código escrito; marcar como concluída só após o CI passar e a stack subir com `docker compose up`
 - [ ] **Etapa 3:** Fornecedores, produtos, solicitações, cotações, comparação e aprovações
 - [ ] **Etapa 4:** Agente de IA, provedores e ferramentas
 - [ ] **Etapa 5:** RAG com citações
@@ -107,7 +138,9 @@ sahrzeal/
 
 ## Limitações conhecidas
 
-- Projeto em fase de planejamento; nenhuma funcionalidade implementada ainda.
+- Apenas a fundação existe (autenticação, empresas e usuários). Fornecedores, solicitações, agente de IA, RAG e interface completa ainda não foram implementados.
+- Não há limite de tentativas de login ainda (previsto na Etapa 6).
+- O hash de senha usa `scrypt` da biblioteca padrão, em vez de `argon2` como previsto no plano inicial.
 - Dados de demonstração serão fictícios.
 - Resultados de avaliação só serão publicados quando gerados por execuções reais.
 

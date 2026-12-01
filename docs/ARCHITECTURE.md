@@ -138,6 +138,6 @@ Detalhes de cada tabela e restrições: [`PLANO.md`](PLANO.md#5-modelo-de-dados-
 | D5 | Cálculos em Python | Cálculos feitos pelo LLM |
 | D6 | RAG no PostgreSQL | Banco vetorial separado |
 | D7 | Embeddings locais | API de embeddings paga |
-| D8 | JWT | Sessão por cookie |
+| D8 | JWT + hash `scrypt` (biblioteca padrão) | Sessão por cookie; `argon2` (dependência extra) |
 | D9 | Observabilidade em tabelas próprias | Langfuse (opcional depois) |
 | D10 | TypeScript no frontend | JavaScript |
